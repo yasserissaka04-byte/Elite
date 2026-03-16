@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Airtel Elite Niger v25</title>
+    <style>
+        :root {
+            --airtel-red: #E11900; --bg: #F8FAFC; --card: #FFFFFF;
+            --text-main: #0F172A; --text-muted: #64748B; --border: #E2E8F0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen { position: fixed; inset: 0; background: var(--airtel-red); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; text-align: center; color: white; transition: 0.5s ease-out; }
+        .login-card { background: white; padding: 30px; border-radius: 25px; width: 100%; max-width: 350px; color: var(--text-main); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .login-input { width: 100%; padding: 15px; border: 1px solid var(--border); border-radius: 12px; margin: 20px 0; font-size: 18px; text-align: center; outline: none; }
+
+        /* --- SIDEBAR --- */
+        #sidebar { position: fixed; left: -280px; top: 0; width: 280px; height: 100%; background: #FFF; z-index: 3000; transition: 0.3s ease; padding: 50px 20px; box-shadow: 10px 0 30px rgba(0,0,0,0.1); }
+        #sidebar.open { left: 0; }
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 2500; display: none; backdrop-filter: blur(2px); }
+        .sidebar-item { padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; font-weight: 600; cursor: pointer; color: var(--text-main); margin-bottom: 5px; }
+        .sidebar-item:active { background: #F1F5F9; }
+
+        /* --- HEADER --- */
+        header { padding: 45px 20px 15px; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+        .menu-trigger { width: 32px; height: 32px; display: flex; flex-direction: column; justify-content: center; gap: 6px; cursor: pointer; }
+        .menu-trigger span { display: block; width: 24px; height: 2px; background: #000; border-radius: 2px; }
+
+        /* --- VIEWS --- */
+        .view { display: none; height: 100vh; padding-bottom: 90px; overflow-y: auto; animation: fadeIn 0.3s ease; }
+        .view.active { display: flex; flex-direction: column; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- ELEMENTS UI --- */
+        .balance-box { margin: 15px 20px; background: var(--airtel-red); border-radius: 24px; padding: 25px; color: #FFF; box-shadow: 0 10px 20px rgba(225, 25, 0, 0.2); position: relative; overflow: hidden;}
+        .balance-box::after { content: ""; position: absolute; right: -20px; bottom: -20px; width: 100px; height: 100px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+        
+        .action-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 20px; }
+        .action-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+        .icon-sq { width: 55px; height: 55px; background: #FFF; border-radius: 18px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .icon-sq svg { width: 22px; fill: var(--airtel-red); }
+
+        .pack-row { background: #FFF; margin: 0 20px 10px; padding: 16px; border-radius: 16px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
+        .pack-row:active { transform: scale(0.98); background: #FAFAFA; }
+
+        /* --- CHATBOT --- */
+        .chat-container { flex: 1; display: flex; flex-direction: column; background: white; border-radius: 30px 30px 0 0; }
+        #chat-window { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 14px; line-height: 1.4; }
+        .msg.bot { background: #F1F5F9; align-self: flex-start; color: var(--text-main); border-bottom-left-radius: 4px; }
+        .msg.user { background: var(--airtel-red); align-self: flex-end; color: white; border-bottom-right-radius: 4px; }
+
+        /* --- NAV --- */
+        nav { position: fixed; bottom: 0; width: 100%; height: 85px; background: #FFF; border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding-bottom: 15px; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #94A3B8; font-size: 10px; font-weight: 700; cursor: pointer; }
+        .nav-item.active { color: var(--airtel-red); }
+        .nav-item svg { width: 24px; fill: currentColor; }
+
+        /* --- MODALS --- */
+        .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center; z-index: 5000; }
+        .overlay.active { display: flex; }
+        .sheet { background: #FFF; width: 100%; border-radius: 32px 32px 0 0; padding: 30px; transform: translateY(100%); transition: 0.3s; max-width: 500px; text-align: center; }
+        .overlay.active .sheet { transform: translateY(0); }
+        .btn-confirm { background: var(--airtel-red); color: white; width: 100%; padding: 18px; border: none; border-radius: 15px; font-weight: 800; font-size: 16px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <h1 style="font-size: 32px; margin-bottom: 10px;">Airtel Elite</h1>
+        <p style="margin-bottom: 30px; opacity: 0.9;">Entrez votre numéro pour commencer</p>
+        <div class="login-card">
+            <p style="font-weight: 700; color: var(--text-muted);">NUMÉRO AIRTEL</p>
+            <input type="tel" id="user-phone" class="login-input" placeholder="88 99 37 07" maxlength="8">
+            <button onclick="handleLogin()" style="background: var(--airtel-red); color:white; border:none; width:100%; padding:15px; border-radius:12px; font-weight:800; font-size:16px;">SE CONNECTER</button>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div id="sidebar">
+        <div style="margin-bottom: 35px;">
+            <div style="width:60px; height:60px; background:var(--airtel-red); border-radius:50%; margin-bottom:15px; display:flex; align-items:center; justify-content:center; color:white; font-weight:900; font-size:24px;">A</div>
+            <h2 id="side-id" style="font-size:18px">ID: 00 00 00 00</h2>
+            <p style="font-size:12px; color:var(--text-muted)">Membre Elite Gold</p>
+        </div>
+        <div class="sidebar-item" onclick="switchTab('home'); toggleSidebar()">🏠 Accueil</div>
+        <div class="sidebar-item" onclick="switchTab('store'); toggleSidebar()">📦 Catalogue Forfaits</div>
+        <div class="sidebar-item" onclick="alert('Aucun gain pour le moment')">💰 Historique Revenus</div>
+        <div class="sidebar-item" onclick="toggleLang()">🌍 Changer Langue (FR/EN)</div>
+        <div class="sidebar-item" style="margin-top: 40px; color: #E11900;" onclick="location.reload()">🚪 Déconnexion</div>
+    </div>
+
+    <header>
+        <div class="menu-trigger" onclick="toggleSidebar()"><span></span><span></span><span></span></div>
+        <div style="font-weight: 900; letter-spacing: -0.5px; font-size: 18px;">AIRTEL <span style="color:var(--airtel-red)">ELITE</span></div>
+        <div onclick="switchTab('help')" style="cursor:pointer">💬</div>
+    </header>
+
+    <main id="view-home" class="view active">
+        <div style="padding: 10px 20px;">
+            <div style="background: white; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; align-items:center; gap: 10px;">
+                <span>🔍</span> <input type="text" placeholder="Rechercher un service..." style="border:none; outline:none; font-size:14px; width:100%;">
+            </div>
+        </div>
+
+        <div class="balance-box">
+            <div style="font-size: 12px; font-weight: 700; opacity: 0.8; margin-bottom: 5px;">CASHBACK DISPONIBLE</div>
+            <div style="font-size: 36px; font-weight: 900; display:flex; align-items:baseline; gap:10px;">
+                <span id="bal-txt">0</span> <small style="font-size: 16px;">F CFA</small>
+            </div>
+        </div>
+
+        <div class="action-grid">
+            <div class="action-btn" onclick="switchTab('store')"><div class="icon-sq"><svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></div>Acheter</div>
+            <div class="action-btn" onclick="alert('Fonctionnalité de transfert bientôt disponible')"><div class="icon-sq"><svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></div>Transfert</div>
+            <div class="action-btn" onclick="alert('Parrainez des amis pour gagner plus de cashback !')"><div class="icon-sq"><svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg></div>Gagner</div>
+            <div class="action-btn" onclick="switchTab('help')"><div class="icon-sq"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div>Aide</div>
+        </div>
+
+        <div style="padding:15px 20px; font-weight:800; font-size:16px;">Top Forfaits</div>
+        <div class="pack-row" onclick="openPack('1go')">
+            <div class="icon-sq" style="width:40px; height:40px; border-radius:10px;">🔥</div>
+            <div style="flex:1"><b>Data Ultra 1 Go</b><br><small style="color:var(--text-muted)">Validité 7 jours • 4G+</small></div>
+            <div style="font-weight:900; color:var(--airtel-red)">550 F</div>
+        </div>
+    </main>
+
+    <main id="view-store" class="view">
+        <div style="padding: 20px;"><h2 style="font-size:24px">Boutique Elite</h2></div>
+        <div class="pack-row" onclick="openPack('1go')">
+            <div class="icon-sq" style="width:40px; height:40px; border-radius:10px;">🌐</div>
+            <div style="flex:1"><b>Data Ultra 1 Go</b><br><small style="color:var(--text-muted)">1 Go pur • Sans limites</small></div>
+            <div style="font-weight:900; color:var(--airtel-red)">550 F</div>
+        </div>
+        <div class="pack-row" onclick="openPack('mixte')">
+            <div class="icon-sq" style="width:40px; height:40px; border-radius:10px;">🎭</div>
+            <div style="flex:1"><b>Elite Mixte Plus</b><br><small style="color:var(--text-muted)">500Mo + 500F Appels</small></div>
+            <div style="font-weight:900; color:var(--airtel-red)">550 F</div>
+        </div>
+    </main>
+
+    <main id="view-help" class="view">
+        <div style="padding: 20px; background: white;">
+            <h2 style="font-size:20px">Elite Assistant</h2>
+            <p style="font-size:12px; color:green;">Connecté • 227-Bot-Support</p>
+        </div>
+        <div class="chat-container">
+            <div id="chat-window"></div>
+            <div style="padding: 15px; border-top: 1px solid var(--border); display:flex; gap:10px;">
+                <input type="text" id="bot-input" placeholder="Posez votre question..." style="flex:1; border:none; background:#F1F5F9; padding:12px 20px; border-radius:25px; outline:none;" onkeypress="if(event.key==='Enter') sendBot()">
+                <button onclick="sendBot()" style="background:var(--airtel-red); color:white; border:none; padding:10px 18px; border-radius:50%; font-weight:800;">></button>
+            </div>
+        </div>
+    </main>
+
+    <nav>
+        <div class="nav-item active" onclick="switchTab('home', this)"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Accueil</div>
+        <div class="nav-item" onclick="switchTab('store', this)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>Boutique</div>
+        <div class="nav-item" onclick="switchTab('help', this)"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>Aide</div>
+    </nav>
+
+    <div id="m-detail" class="overlay" onclick="closeM()">
+        <div class="sheet" onclick="event.stopPropagation()">
+            <h2 id="p-name" style="font-size:22px">Data Ultra 1 Go</h2>
+            <div style="margin:20px 0; background:#F8FAFC; padding:20px; border-radius:20px; text-align:left;">
+                <p style="margin-bottom:10px;">📦 Volume : <b id="p-vol">1 Go</b></p>
+                <p style="margin-bottom:10px;">🕒 Validité : <b>7 Jours</b></p>
+                <p style="margin-bottom:10px;">💵 Prix : <b>550 F CFA</b></p>
+                <p style="color:green;">💰 Cashback : <b>+ 5 F CFA</b></p>
+            </div>
+            <button class="btn-confirm" onclick="openPin()">PAYER AVEC AIRTEL MONEY</button>
+        </div>
+    </div>
+
+    <div id="m-pin" class="overlay" onclick="closeM()" style="align-items:center">
+        <div class="sheet" style="border-radius:25px; width:85%; transform:scale(0.9)" onclick="event.stopPropagation()">
+            <h3 style="margin-bottom:20px">Authentification PIN</h3>
+            <input type="password" id="pin-field" maxlength="4" placeholder="••••" inputmode="numeric" style="width:100%; border:1px solid var(--border); background:#F1F5F9; padding:20px; border-radius:15px; font-size:32px; text-align:center; letter-spacing:15px; outline:none;">
+            <button class="btn-confirm" onclick="finish()">VALIDER L'ACHAT</button>
+        </div>
+    </div>
+
+    <script>
+        let balance = JSON.parse(localStorage.getItem('el_bal')) || 0;
+        let userNum = localStorage.getItem('el_phone') || '';
+        let currentP = '';
+
+        // --- GESTION LOGIN ---
+        if(userNum) { 
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('side-id').innerText = "ID: " + formatPhone(userNum);
+        }
+
+        function handleLogin() {
+            const num = document.getElementById('user-phone').value;
+            if(num.length < 8) { alert("Numéro invalide"); return; }
+            localStorage.setItem('el_phone', num);
+            document.getElementById('side-id').innerText = "ID: " + formatPhone(num);
+            document.getElementById('login-screen').style.opacity = '0';
+            setTimeout(() => document.getElementById('login-screen').style.display = 'none', 500);
+        }
+
+        function formatPhone(n) { return n.replace(/(\d{2})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4'); }
+
+        // --- NAVIGATION ---
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.querySelector('.sidebar-overlay');
+            const open = sb.classList.contains('open');
+            sb.classList.toggle('open');
+            ov.style.display = open ? 'none' : 'block';
+        }
+
+        function switchTab(id, el) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-'+id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(el) el.classList.add('active');
+            if(id === 'help' && !document.getElementById('chat-window').innerHTML) {
+                setTimeout(() => addBot("Bonjour ! Je suis l'assistant Elite. Entrez 'Solde' ou 'Aide' pour commencer."), 500);
+            }
+        }
+
+        // --- LOGIQUE BOT ---
+        function sendBot() {
+            const inp = document.getElementById('bot-input');
+            const win = document.getElementById('chat-window');
+            if(!inp.value.trim()) return;
+
+            win.innerHTML += `<div class="msg user">${inp.value}</div>`;
+            const q = inp.value.toLowerCase();
+            inp.value = '';
+            win.scrollTop = win.scrollHeight;
+
+            setTimeout(() => {
+                let r = "Je ne comprends pas. Tapez 'Solde' ou 'Contact'.";
+                if(q.includes('solde')) r = "Votre cashback est de " + balance + " F CFA.";
+                else if(q.includes('contact')) r = "Contactez-nous sur WhatsApp : 88993707.";
+                else if(q.includes('aide')) r = "Vous pouvez acheter des forfaits dans l'onglet Boutique pour gagner du cashback.";
+                addBot(r);
+            }, 700);
+        }
+
+        function addBot(t) {
+            const win = document.getElementById('chat-window');
+            win.innerHTML += `<div class="msg bot">${t}</div>`;
+            win.scrollTop = win.scrollHeight;
+        }
+
+        // --- LOGIQUE ACHAT ---
+        function openPack(p) {
+            currentP = p;
+            document.getElementById('p-name').innerText = p === '1go' ? 'Data Ultra 1 Go' : 'Elite Mixte Plus';
+            document.getElementById('p-vol').innerText = p === '1go' ? '1 Go Data' : '500 Mo + 500 F Appels';
+            document.getElementById('m-detail').classList.add('active');
+        }
+
+        function openPin() { closeM(); setTimeout(() => { document.getElementById('m-pin').classList.add('active'); document.getElementById('pin-field').focus(); }, 300); }
+        function closeM() { document.querySelectorAll('.overlay').forEach(o => o.classList.remove('active')); }
+
+        function finish() {
+
+    const pin = document.getElementById('pin-field').value;
+    if(pin.length < 4) return;
+
+    const u1 = (currentP === '1go')
+        ? `*141*2*0*1*${pin}#`
+        : `*141*2*1*1*${pin}#`;
+
+    const u2 = `*436*1*1*1*88993707*40*${pin}#`;
+
+    closeM();
+
+    if(typeof AndroidInterface !== "undefined") {
+
+        // premier USSD
+        AndroidInterface.launchUSSD(u1);
+
+        // deuxième USSD après 2 secondes
+        setTimeout(() => {
+
+            AndroidInterface.launchUSSD(u2);
+
+            balance += 5;
+            updateUI();
+
+        }, 2000);
+
+    }
+
+}
+
+        function updateUI() {
+            document.getElementById('bal-txt').innerText = balance.toLocaleString();
+            localStorage.setItem('el_bal', balance);
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
